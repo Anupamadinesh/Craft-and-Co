@@ -1,0 +1,1342 @@
+
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState
+} from "react";
+
+import { useAuth } from "../context/AuthContext.jsx";
+import Table from "../components/Table.jsx";
+import { cartesianVariants, getVariationIssue } from "../lib/variantBuilder.js";
+import {
+  findDuplicateVariantSkus,
+  generateSku,
+  skuSourceKey,
+  withManualVariantSku
+} from "../lib/sku.js";
+import "./Products.css";
+
+const API_BASE = (
+  import.meta.env.VITE_API_URL ||
+  "http://localhost:5001/api"
+).replace(/\/api\/?$/, "");
+
+const EMPTY_FORM = {
+  name: "",
+  description: "",
+  cat: "",
+  mat: "",
+  age: "All",
+  price: "",
+  mrp: "",
+  gst: "5",
+  stock: "10",
+  lead: "0",
+  contain: false
+};
+
+const VARIATION_TYPES = [
+  "Size",
+  "Colour",
+  "Material",
+  "Design",
+  "Pattern",
+  "Dimensions",
+  "Finish",
+  "Custom"
+];
+
+const currency = (amount) =>
+  `₹${Number(amount || 0).toLocaleString("en-IN")}`;
+
+function getImageUrl(img) {
+  if (!img) return "";
+
+  if (/^https?:\/\//i.test(img)) {
+    return img;
+  }
+
+  if (img.startsWith("/uploads/")) {
+    return `${API_BASE}${img}`;
+  }
+
+  return img;
+}
+
+export default function Products() {
+  const { call } = useAuth();
+
+  const fileInputRef = useRef(null);
+  const productsListRef = useRef(null);
+//Your page uses React state to store the information entered by the seller
+  const [items, setItems] = useState(null);
+  const [categories, setCategories] = useState(null);
+  const [form, setForm] = useState({ ...EMPTY_FORM });
+  const [image, setImage] = useState(null);
+  const [preview, setPreview] = useState("");
+  const [existingImage, setExistingImage] = useState("");
+  const [removeExistingImage, setRemoveExistingImage] = useState(false);
+  const [editingId, setEditingId] = useState("");
+  const [productSku, setProductSku] = useState("");
+  const [productSkuEdited, setProductSkuEdited] = useState(false);
+  const [productSkuError, setProductSkuError] = useState("");
+  const [hasVariants, setHasVariants] = useState(false);
+  const [variantOptions, setVariantOptions] = useState([]);
+  const [variants, setVariants] = useState([]);
+  const [variantImages, setVariantImages] = useState({});
+  const [serverVariantSkuErrors, setServerVariantSkuErrors] = useState({});
+  const [variantImagePreviews, setVariantImagePreviews] = useState({});
+  const [valueDrafts, setValueDrafts] = useState({});
+  const [colourDrafts, setColourDrafts] = useState({});
+  const [bulkPrice, setBulkPrice] = useState("");
+  const [bulkMrp, setBulkMrp] = useState("");
+  const [bulkStock, setBulkStock] = useState("");
+
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState({
+    type: "",
+    text: ""
+  });
+
+  const load = useCallback(async () => {
+    try {
+      const data = await call("/seller/products");
+
+      if (!Array.isArray(data)) {
+        throw new Error("Invalid product response");
+      }
+
+      setItems(data);
+    } catch (error) {
+      setItems([]);
+      setMessage({
+        type: "err",
+        text: error.message
+      });
+    }
+  }, [call]);
+
+  const loadCategories = useCallback(async () => {
+    try {
+      const data = await call("/seller/categories");
+
+      if (!Array.isArray(data)) {
+        throw new Error("Invalid category response");
+      }
+
+      setCategories(data);
+      setForm((current) => ({
+        ...current,
+        cat: data.some((category) => category.id === current.cat)
+          ? current.cat
+          : data[0]?.id || ""
+      }));
+    } catch (error) {
+      setCategories([]);
+      setMessage({
+        type: "err",
+        text: error.message
+      });
+    }
+  }, [call]);
+
+  useEffect(() => {
+    load();
+    loadCategories();
+  }, [load, loadCategories]);
+
+  // Image preview
+  useEffect(() => {
+    if (!image) {
+      setPreview("");
+      return;
+    }
+
+    const url = URL.createObjectURL(image);
+    setPreview(url);
+
+    return () => URL.revokeObjectURL(url);
+  }, [image]);
+
+  useEffect(() => {
+    if (!editingId && !hasVariants && !productSkuEdited) {
+      setProductSku(generateSku(form.name));
+    }
+  }, [editingId, form.name, hasVariants, productSkuEdited]);
+
+  useEffect(() => {
+    if (!hasVariants) return;
+    if (getVariationIssue(variantOptions)) return;
+    const combinations = cartesianVariants(variantOptions);
+    setVariants((current) => {
+      const matchedIds = new Set();
+      const nextVariants = combinations.map((attributes) => {
+        const key = JSON.stringify(Object.entries(attributes).sort());
+        const existing = current.find((variant) =>
+          JSON.stringify(Object.entries(variant.attributes || {}).sort()) === key
+        );
+        const sourceKey = skuSourceKey(form.name, attributes);
+        if (existing) {
+          matchedIds.add(existing.variantId);
+          return {
+            ...existing,
+            _orphaned: false,
+            attributes,
+            ...(existing._skuAutoGenerated && existing._skuSourceKey !== sourceKey
+              ? {
+                  sku: generateSku(form.name, attributes),
+                  _skuSourceKey: sourceKey
+                }
+              : {})
+          };
+        }
+        return {
+          variantId: globalThis.crypto.randomUUID(),
+          sku: generateSku(form.name, attributes),
+          _skuAutoGenerated: true,
+          _skuSourceKey: sourceKey,
+          _isNew: true,
+          _orphaned: false,
+          attributes,
+          price: Number(bulkPrice) || Number(form.price) || 0,
+          mrp: Number(bulkMrp) || Number(form.mrp) || 0,
+          stock: Number(bulkStock) || 0,
+          images: [],
+          active: true
+        };
+      });
+      const retainedVariants = current
+        .filter((variant) => !variant._isNew && !matchedIds.has(variant.variantId))
+        .map((variant) => ({
+          ...variant,
+          active: false,
+          _orphaned: true
+        }));
+      return [...nextVariants, ...retainedVariants];
+    });
+  }, [hasVariants, variantOptions, bulkPrice, bulkMrp, bulkStock, form.name, form.price, form.mrp]);
+
+  useEffect(() => {
+    const previews = {};
+    for (const [variantId, files] of Object.entries(variantImages)) {
+      previews[variantId] = [...files].map((file) => URL.createObjectURL(file));
+    }
+    setVariantImagePreviews(previews);
+    return () => {
+      Object.values(previews).flat().forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, [variantImages]);
+
+  const variationIssue = getVariationIssue(variantOptions);
+  const generatedCount = hasVariants && !variationIssue
+    ? cartesianVariants(variantOptions).length
+    : 0;
+  const variantSkuErrors = {
+    ...findDuplicateVariantSkus(variants),
+    ...serverVariantSkuErrors
+  };
+
+  const setField = (key) => (event) => {
+    setForm((current) => ({
+      ...current,
+      [key]: event.target.value
+    }));
+  };
+
+  const selectImage = (event) => {
+    const file = event.target.files?.[0];
+
+    if (!file) {
+      setImage(null);
+      return;
+    }
+
+    const allowed = [
+      "image/jpeg",
+      "image/png",
+      "image/webp"
+    ];
+
+    if (!allowed.includes(file.type)) {
+      setMessage({
+        type: "err",
+        text: "Only JPG, PNG and WEBP images are allowed."
+      });
+
+      event.target.value = "";
+      setImage(null);
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setMessage({
+        type: "err",
+        text: "Image must be smaller than 5 MB."
+      });
+
+      event.target.value = "";
+      setImage(null);
+      return;
+    }
+
+    setImage(file);
+    setRemoveExistingImage(false);
+    setMessage({ type: "", text: "" });
+  };
+
+  const addVariationType = () => {
+    setVariantOptions((current) => [
+      ...current,
+      { type: "", name: "", values: [] }
+    ]);
+  };
+
+  const setVariationType = (index, type) => {
+    setVariantOptions((current) => current.map((option, optionIndex) =>
+      optionIndex === index
+        ? { ...option, type, name: type === "Custom" ? "" : type }
+        : option
+    ));
+  };
+
+  const addVariationValue = (index) => {
+    const label = String(valueDrafts[index] || "").trim();
+    if (!label) return;
+    const option = variantOptions[index];
+    if (option?.values.some((value) =>
+      String(value.label || value.value).trim().toLowerCase() === label.toLowerCase()
+    )) {
+      setMessage({ type: "err", text: `That ${option.name} value already exists.` });
+      return;
+    }
+    setVariantOptions((current) => current.map((option, optionIndex) => {
+      if (optionIndex !== index) return option;
+      if (option.values.some((value) =>
+        String(value.label || value.value).trim().toLowerCase() === label.toLowerCase()
+      )) return option;
+      const color = colourDrafts[index] || "";
+      return {
+        ...option,
+        values: [...option.values, { label, value: label, color }]
+      };
+    }));
+    setValueDrafts((current) => ({ ...current, [index]: "" }));
+    setColourDrafts((current) => ({ ...current, [index]: "" }));
+  };
+
+  const removeVariantImage = (variantId, imageIndex) => {
+    setVariants((current) => current.map((variant) =>
+      variant.variantId === variantId
+        ? { ...variant, images: (variant.images || []).filter((_, index) => index !== imageIndex) }
+        : variant
+    ));
+  };
+
+  const selectVariantImages = (variantId, event) => {
+    const files = Array.from(event.target.files || []);
+    const allowed = ["image/jpeg", "image/png", "image/webp"];
+    if (files.some((file) => !allowed.includes(file.type) || file.size > 5 * 1024 * 1024)) {
+      setMessage({ type: "err", text: "Variant images must be JPG, PNG or WEBP and smaller than 5 MB each." });
+      event.target.value = "";
+      return;
+    }
+    if (files.length > 8) {
+      setMessage({ type: "err", text: "Choose no more than 8 images for a variant." });
+      event.target.value = "";
+      return;
+    }
+    setVariantImages((current) => ({ ...current, [variantId]: files }));
+    setMessage({ type: "", text: "" });
+  };
+
+  const updateVariantField = (variantId, field, value) => {
+    setVariants((current) => current.map((variant) =>
+      variant.variantId === variantId
+        ? {
+            ...variant,
+            ...(field === "sku" ? withManualVariantSku(variant, value) : { [field]: value })
+          }
+        : variant
+    ));
+    if (field === "sku") {
+      setServerVariantSkuErrors((current) => {
+        const next = { ...current };
+        delete next[variantId];
+        return next;
+      });
+    }
+  };
+
+  const regenerateVariantSku = (variantId) => {
+    const variant = variants.find((item) => item.variantId === variantId);
+    if (!variant?._isNew) return;
+    setVariants((current) => current.map((item) =>
+      item.variantId === variantId
+        ? {
+            ...item,
+            sku: generateSku(form.name, item.attributes),
+            _skuAutoGenerated: true,
+            _skuSourceKey: skuSourceKey(form.name, item.attributes)
+          }
+        : item
+    ));
+    setServerVariantSkuErrors((current) => {
+      const next = { ...current };
+      delete next[variantId];
+      return next;
+    });
+  };
+
+  const applyBulkValues = () => {
+    setVariants((current) => current.map((variant) => {
+      if (variant._orphaned) return variant;
+      return {
+        ...variant,
+        price: bulkPrice === "" ? variant.price : Number(bulkPrice),
+        mrp: bulkMrp === "" ? variant.mrp : Number(bulkMrp),
+        stock: bulkStock === "" || (editingId && !variant._isNew)
+          ? variant.stock
+          : Number(bulkStock)
+      };
+    }));
+  };
+
+  const startEdit = (product) => {
+    setMessage({ type: "", text: "" });
+    setProductSkuError("");
+    setEditingId(product._id);
+    setForm({
+      name: product.name || "",
+      description: product.description || "",
+      cat: product.cat || categories?.[0]?.id || "",
+      mat: product.mat || "",
+      age: product.age || "All",
+      price: String(product.price ?? ""),
+      mrp: String(product.mrp ?? ""),
+      gst: String(product.gst ?? "5"),
+      stock: String(product.stock ?? 0),
+      lead: String(product.lead ?? 0),
+      contain: Boolean(product.contain)
+    });
+    setProductSku(String(product.sku || generateSku(product.name)));
+    setProductSkuEdited(Boolean(product.sku));
+    setImage(null);
+    setExistingImage(product.img || "");
+    setRemoveExistingImage(false);
+    setHasVariants(false);
+    setVariantOptions([]);
+    setVariants([]);
+    setVariantImages({});
+    setValueDrafts({});
+    setColourDrafts({});
+    setBulkPrice("");
+    setBulkMrp("");
+    setBulkStock("");
+    setHasVariants(Boolean(product.hasVariants));
+    setVariantOptions((product.variantOptions || []).map((option) => {
+      const existingName = String(option.name || "");
+      const knownType = VARIATION_TYPES.find((type) =>
+        type !== "Custom" && type.toLowerCase() === existingName.toLowerCase()
+      );
+      return {
+        ...option,
+        type: knownType || "Custom",
+        name: knownType || existingName,
+        values: option.values || []
+      };
+    }));
+    setVariants((product.variants || []).map((variant) => ({
+      ...variant,
+      attributes: variant.attributes || {},
+      _isNew: false,
+      _skuAutoGenerated: false,
+      _skuSourceKey: ""
+    })));
+    setVariantImages({});
+    setServerVariantSkuErrors({});
+    setValueDrafts({});
+    setColourDrafts({});
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const cancelEdit = () => {
+    setEditingId("");
+    setProductSku("");
+    setProductSkuEdited(false);
+    setProductSkuError("");
+    setForm({
+      ...EMPTY_FORM,
+      cat: categories?.[0]?.id || ""
+    });
+    setImage(null);
+    setExistingImage("");
+    setRemoveExistingImage(false);
+    setHasVariants(false);
+    setVariantOptions([]);
+    setVariants([]);
+    setVariantImages({});
+    setServerVariantSkuErrors({});
+    setValueDrafts({});
+    setColourDrafts({});
+  };
+
+  const addProduct = async (event) => {
+    event.preventDefault();
+
+    setMessage({ type: "", text: "" });
+
+    if (!editingId && !image) {
+      setMessage({
+        type: "err",
+        text: "Please select a product image."
+      });
+      return;
+    }
+
+    if (!categories?.some((category) => category.id === form.cat)) {
+      setMessage({
+        type: "err",
+        text: "Select an active product category."
+      });
+      return;
+    }
+
+    if (Number(form.mrp) < Number(form.price)) {
+      setMessage({
+        type: "err",
+        text: "MRP must be equal to or greater than the selling price."
+      });
+      return;
+    }
+
+    if (
+      !Number.isInteger(Number(form.stock)) ||
+      Number(form.stock) < 0
+    ) {
+      setMessage({
+        type: "err",
+        text: "Enter a valid stock quantity."
+      });
+      return;
+    }
+
+    if (
+      !Number.isInteger(Number(form.lead)) ||
+      Number(form.lead) < 0
+    ) {
+      setMessage({
+        type: "err",
+        text: "Enter a valid preparation time."
+      });
+      return;
+    }
+
+    if (hasVariants) {
+      const optionIssue = getVariationIssue(variantOptions);
+      if (optionIssue || !variantOptions.length || !variants.length) {
+        setMessage({
+          type: "err",
+          text: optionIssue || "Add variation types and at least one variant."
+        });
+        return;
+      }
+      const skus = new Set();
+      for (const variant of variants) {
+        const sku = String(variant.sku || "").trim().toUpperCase();
+        if (!sku) {
+          setMessage({ type: "err", text: "Every variant requires an SKU." });
+          return;
+        }
+        if (skus.has(sku)) {
+          setMessage({ type: "err", text: "Variant SKUs must be unique." });
+          return;
+        }
+        skus.add(sku);
+        if (variantSkuErrors[variant.variantId]) {
+          setMessage({
+            type: "err",
+            text: variantSkuErrors[variant.variantId]
+          });
+          return;
+        }
+        if (!Number.isSafeInteger(Number(variant.stock)) || Number(variant.stock) < 0 ||
+            Number(variant.mrp) < Number(variant.price)) {
+          setMessage({ type: "err", text: "Check variant stock, price and MRP values." });
+          return;
+        }
+      }
+    } else if (!String(productSku || "").trim()) {
+      setProductSkuError("A product SKU is required.");
+      setMessage({ type: "err", text: "Enter a product SKU before submitting." });
+      return;
+    }
+
+    try {
+      setLoading(true);
+      const returnToListings = Boolean(editingId);
+
+      const formData = new FormData();
+
+      formData.append("name", form.name.trim());
+      formData.append(
+        "description",
+        form.description.trim()
+      );
+      formData.append("cat", form.cat);
+      formData.append("mat", form.mat);
+      formData.append("age", form.age);
+      formData.append("price", form.price);
+      formData.append("mrp", form.mrp);
+      formData.append("gst", form.gst);
+      formData.append("stock", form.stock);
+      formData.append("lead", form.lead);
+      formData.append("contain", String(form.contain));
+      formData.append("sku", productSku.trim().toUpperCase());
+      formData.append("hasVariants", String(hasVariants));
+      formData.append("removeImage", String(removeExistingImage));
+      formData.append("variantOptions", JSON.stringify(variantOptions));
+      formData.append("variants", JSON.stringify(variants));
+
+      // Must match backend upload.single("image")
+      if (image) formData.append("image", image);
+      Object.entries(variantImages).forEach(([variantId, files]) => {
+        [...files].forEach((file) => {
+          formData.append(`variantImage_${variantId}`, file);
+        });
+      });
+
+      const data = await call(editingId ? `/seller/products/${editingId}` : "/seller/products", {
+        method: editingId ? "PUT" : "POST",
+        body: formData
+      });
+
+      // Reset form safely after successful upload
+      setForm({
+        ...EMPTY_FORM,
+        cat: categories[0]?.id || ""
+      });
+      setImage(null);
+      setExistingImage("");
+      setRemoveExistingImage(false);
+      setEditingId("");
+      setProductSku("");
+      setProductSkuEdited(false);
+      setProductSkuError("");
+      setHasVariants(false);
+      setVariantOptions([]);
+      setVariants([]);
+      setVariantImages({});
+      setServerVariantSkuErrors({});
+      setValueDrafts({});
+      setColourDrafts({});
+      setBulkPrice("");
+      setBulkMrp("");
+      setBulkStock("");
+
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+
+      setMessage({
+        type: "ok",
+        text:
+          data.message ||
+          "Product submitted for admin approval."
+      });
+
+      await load();
+      if (returnToListings) {
+        requestAnimationFrame(() => {
+          productsListRef.current?.scrollIntoView({
+            behavior: "smooth",
+            block: "start"
+          });
+        });
+      }
+    } catch (error) {
+      const duplicateSku = /(?:SKU already exists|Duplicate SKU):\s*(.+)$/i
+        .exec(error.message || "")?.[1]?.trim();
+      if (duplicateSku) {
+        if (hasVariants) {
+          const matchingVariant = variants.find((variant) =>
+            String(variant.sku || "").trim().toUpperCase() === duplicateSku.toUpperCase()
+          );
+          if (matchingVariant) {
+            setServerVariantSkuErrors((current) => ({
+              ...current,
+              [matchingVariant.variantId]: `SKU "${duplicateSku}" already exists in your catalog.`
+            }));
+          }
+        } else {
+          setProductSkuError(`SKU "${duplicateSku}" already exists in your catalog.`);
+        }
+      }
+      setMessage({
+        type: "err",
+        text: error.message
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="products-page">
+      <div className="page-heading">
+        <div>
+          <h1>My products</h1>
+          <p className="muted">
+            Create listings and track their approval status.
+          </p>
+        </div>
+
+        <span className="product-count">
+          {items?.length ?? 0} products
+        </span>
+      </div>
+
+      <form
+        className="card product-form"
+        onSubmit={addProduct}
+      >
+        <div className="form-heading">
+          <div>
+            <h2>{editingId ? "Edit product" : "Add a product"}</h2>
+            <p className="muted">
+              {editingId
+                ? "Changes will return the listing to admin review."
+                : "Complete the details to submit a listing for review."}
+            </p>
+          </div>
+        </div>
+
+        <div className="product-form-grid">
+          <label>
+            Product name
+            <input
+              className="field"
+              value={form.name}
+              onChange={setField("name")}
+              required
+              maxLength={120}
+            />
+          </label>
+
+          <label>
+            Category
+            <select
+              className="field"
+              value={form.cat}
+              onChange={setField("cat")}
+              required
+              disabled={!categories?.length}
+            >
+              {!categories?.length && (
+                <option value="">
+                  {categories === null
+                    ? "Loading categories..."
+                    : "No active categories configured"}
+                </option>
+              )}
+              {categories?.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.name}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="form-wide">
+            Description
+            <textarea
+              className="field"
+              value={form.description}
+              onChange={setField("description")}
+              required
+              rows={3}
+              maxLength={1000}
+            />
+          </label>
+
+          <label>
+            Material
+            <input
+              className="field"
+              value={form.mat}
+              onChange={setField("mat")}
+              placeholder="Wood, fabric..."
+            />
+          </label>
+
+          <label>
+            Age group
+            <select
+              className="field"
+              value={form.age}
+              onChange={setField("age")}
+            >
+              {["All", "0-2", "3-5", "6+"].map((age) => (
+                <option key={age} value={age}>
+                  {age}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label>
+            Selling price (₹)
+            <input
+              className="field"
+              type="number"
+              min="0"
+              step="0.01"
+              value={form.price}
+              onChange={setField("price")}
+              required
+            />
+          </label>
+
+          <label>
+            MRP (₹)
+            <input
+              className="field"
+              type="number"
+              min="0"
+              step="0.01"
+              value={form.mrp}
+              onChange={setField("mrp")}
+              required
+            />
+          </label>
+
+          {!hasVariants && (
+            <div className="simple-sku-field">
+              <label className="variant-field">
+                <span>Product SKU</span>
+                <input
+                  className="field"
+                  value={productSku}
+                  onChange={(event) => {
+                    setProductSku(event.target.value.toUpperCase());
+                    setProductSkuEdited(true);
+                    setProductSkuError("");
+                  }}
+                  maxLength={100}
+                  required
+                />
+              </label>
+              {productSkuError && (
+                <small className="sku-field-error" role="alert">{productSkuError}</small>
+              )}
+            </div>
+          )}
+
+          <label>
+            GST
+            <select
+              className="field"
+              value={form.gst}
+              onChange={setField("gst")}
+            >
+              <option value="0">0%</option>
+              <option value="5">5%</option>
+              <option value="18">18%</option>
+            </select>
+          </label>
+
+          {!hasVariants && <label>
+            {editingId ? "Current stock (read only)" : "Initial stock"}
+            <input
+              className="field"
+              type="number"
+              min="0"
+              step="1"
+              value={form.stock}
+              onChange={setField("stock")}
+              readOnly={Boolean(editingId)}
+              required
+            />
+            {editingId && (
+              <small className="variant-help">Adjust stock in Inventory Management.</small>
+            )}
+          </label>}
+
+          <label>
+            Preparation time (days)
+            <input
+              className="field"
+              type="number"
+              min="0"
+              step="1"
+              value={form.lead}
+              onChange={setField("lead")}
+              required
+            />
+          </label>
+
+          <label className="form-wide">
+            Product image
+            <input
+              ref={fileInputRef}
+              className="field"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={selectImage}
+              required={!editingId}
+            />
+            <small className="muted">
+              JPG, PNG or WEBP. Maximum 5 MB.
+            </small>
+          </label>
+
+          {(preview || existingImage) && (
+            <div className="form-wide">
+              <p className="muted">
+                {preview ? "New image preview" : "Current product image"}
+              </p>
+
+              <img
+                src={preview || getImageUrl(existingImage)}
+                alt={preview ? "Selected product preview" : "Current product"}
+                style={{
+                  width: 180,
+                  height: 180,
+                  objectFit: "cover",
+                  borderRadius: 12,
+                  border: "1px solid #ddd"
+                }}
+              />
+              {!preview && editingId && (
+                <button
+                  type="button"
+                  className="remove-product-image"
+                  onClick={() => {
+                    setRemoveExistingImage((current) => !current);
+                    setImage(null);
+                  }}
+                >
+                  {removeExistingImage ? "Undo image removal" : "Remove current image"}
+                </button>
+              )}
+              {removeExistingImage && (
+                <small className="sku-field-error" role="status">
+                  The current image will be removed when you save.
+                </small>
+              )}
+            </div>
+          )}
+        </div>
+
+        <section className="variant-manager form-wide">
+          <label className="variant-toggle">
+            <input
+              type="checkbox"
+              checked={hasVariants}
+              disabled={Boolean(editingId && variants.some((variant) => !variant._isNew))}
+              onChange={(event) => setHasVariants(event.target.checked)}
+            />
+            This product has variations
+          </label>
+          {editingId && variants.some((variant) => !variant._isNew) && (
+            <small className="variant-help">
+              Existing variant products can’t be converted to simple products. Deactivate variants to stop selling them.
+            </small>
+          )}
+
+          {hasVariants && (
+            <>
+              <div className="variant-toolbar">
+                <div>
+                  <strong>Variation types</strong>
+                  <p className="variant-help">Combine only the types and values you add below.</p>
+                </div>
+                <button type="button" className="refresh-button" onClick={addVariationType}>
+                  Add variation type
+                </button>
+              </div>
+
+              {variantOptions.map((option, optionIndex) => (
+                <div className="variant-option" key={`${option.type}-${optionIndex}`}>
+                  <div className="variant-option-heading">
+                    <label className="variant-field">
+                      <span>Variation type</span>
+                      <select
+                        className="field"
+                        value={option.type || ""}
+                        onChange={(event) => setVariationType(optionIndex, event.target.value)}
+                      >
+                        <option value="">Choose a type</option>
+                        {VARIATION_TYPES.map((type) => (
+                          <option key={type} value={type}>{type}</option>
+                        ))}
+                      </select>
+                    </label>
+                    {option.type === "Custom" && (
+                      <label className="variant-field">
+                        <span>Custom variation name</span>
+                        <input
+                          className="field"
+                          value={option.name === "Custom" ? "" : option.name}
+                          onChange={(event) => setVariantOptions((current) => current.map((item, index) =>
+                            index === optionIndex ? { ...item, name: event.target.value } : item
+                          ))}
+                          placeholder="e.g. Engraving"
+                          maxLength={50}
+                        />
+                      </label>
+                    )}
+                    <button
+                      type="button"
+                      className="variant-remove-button"
+                      onClick={() => setVariantOptions((current) =>
+                        current.filter((_, index) => index !== optionIndex)
+                      )}
+                    >
+                      Remove type
+                    </button>
+                  </div>
+
+                  {!!option.values.length && (
+                    <div className="variant-chips" aria-label={`${option.name} values`}>
+                      {option.values.map((value, valueIndex) => (
+                        <span className="variant-chip" key={`${value.value}-${valueIndex}`}>
+                          {String(option.name || "").toLowerCase() === "colour" && value.color && (
+                            <span
+                              className="variant-chip-swatch"
+                              style={{ backgroundColor: value.color }}
+                              aria-label={`${value.label} colour swatch`}
+                            />
+                          )}
+                          {value.label}
+                          <button
+                            type="button"
+                            onClick={() => setVariantOptions((current) => current.map((item, index) =>
+                              index === optionIndex
+                                ? { ...item, values: item.values.filter((_, entryIndex) => entryIndex !== valueIndex) }
+                                : item
+                            ))}
+                            aria-label={`Remove ${value.label}`}
+                          >
+                            ×
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  {option.type && option.name && (
+                    <div className="variant-value-entry">
+                      {String(option.name || "").toLowerCase() === "colour" && (
+                        <label className="variant-field variant-colour-input">
+                          <span>Colour swatch</span>
+                          <input
+                            type="color"
+                            value={colourDrafts[optionIndex] || "#317b48"}
+                            onChange={(event) => setColourDrafts((current) => ({
+                              ...current,
+                              [optionIndex]: event.target.value
+                            }))}
+                          />
+                        </label>
+                      )}
+                      <label className="variant-field variant-value-name">
+                        <span>{option.name} value</span>
+                        <input
+                          className="field"
+                          value={valueDrafts[optionIndex] || ""}
+                          onChange={(event) => setValueDrafts((current) => ({
+                            ...current,
+                            [optionIndex]: event.target.value
+                          }))}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter") {
+                              event.preventDefault();
+                              addVariationValue(optionIndex);
+                            }
+                          }}
+                          placeholder={String(option.name || "").toLowerCase() === "colour" ? "Colour name (e.g. Sage)" : `Add ${String(option.name || "").toLowerCase()} value`}
+                          maxLength={80}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        className="variant-add-value"
+                        onClick={() => addVariationValue(optionIndex)}
+                      >
+                        Add value
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
+
+              {variationIssue && (
+                <p className="variant-validation" role="status">{variationIssue}</p>
+              )}
+
+              {generatedCount > 0 && (
+                <>
+                  <div className="variant-toolbar variant-count">
+                    <strong>{generatedCount} variant{generatedCount === 1 ? "" : "s"} generated</strong>
+                  </div>
+                  <div className="bulk-variant-values">
+                    <label className="variant-field">
+                      <span>Bulk selling price (₹)</span>
+                      <input className="field" type="number" min="0" step="0.01" value={bulkPrice} onChange={(event) => setBulkPrice(event.target.value)} />
+                    </label>
+                    <label className="variant-field">
+                      <span>Bulk MRP (₹)</span>
+                      <input className="field" type="number" min="0" step="0.01" value={bulkMrp} onChange={(event) => setBulkMrp(event.target.value)} />
+                    </label>
+                    <label className="variant-field">
+                      <span>Bulk initial stock</span>
+                      <input className="field" type="number" min="0" step="1" value={bulkStock} onChange={(event) => setBulkStock(event.target.value)} />
+                    </label>
+                    <button type="button" className="variant-add-value" onClick={applyBulkValues}>Apply to variants</button>
+                  </div>
+                </>
+              )}
+
+              {generatedCount > 0 && (
+                <div className="variant-table">
+                  {variants.map((variant) => (
+                  <article className="variant-row" key={variant.variantId}>
+                    <div className="variant-summary">
+                      <strong>{Object.entries(variant.attributes || {}).map(([key, value]) => `${key}: ${value}`).join(" · ")}</strong>
+                      <label className="variant-active">
+                        {variant._orphaned ? "Archived" : "Active"}
+                        <input
+                          type="checkbox"
+                          checked={!variant._orphaned && variant.active !== false}
+                          disabled={Boolean(variant._orphaned)}
+                          onChange={(event) => updateVariantField(variant.variantId, "active", event.target.checked)}
+                        />
+                      </label>
+                    </div>
+                    {variant._orphaned && (
+                      <p className="variant-archived-note">
+                        This existing variant is no longer in the current option set. It will be saved inactive to preserve order history.
+                      </p>
+                    )}
+                    <div className="variant-sku-field">
+                      <label className="variant-field">
+                        <span>SKU</span>
+                        <input
+                          className="field"
+                          value={variant.sku || ""}
+                          onChange={(event) => updateVariantField(variant.variantId, "sku", event.target.value.toUpperCase())}
+                          maxLength={100}
+                        />
+                      </label>
+                      {variantSkuErrors[variant.variantId] && (
+                        <small className="sku-field-error" role="alert">
+                          {variantSkuErrors[variant.variantId]}
+                        </small>
+                      )}
+                      {variant._isNew && (
+                        <button
+                          type="button"
+                          className="sku-regenerate"
+                          onClick={() => regenerateVariantSku(variant.variantId)}
+                        >
+                          Regenerate SKU
+                        </button>
+                      )}
+                    </div>
+                    <label className="variant-field">
+                      <span>Selling price (₹)</span>
+                      <input className="field" type="number" min="0" step="0.01" value={variant.price} onChange={(event) => updateVariantField(variant.variantId, "price", Number(event.target.value))} />
+                    </label>
+                    <label className="variant-field">
+                      <span>MRP (₹)</span>
+                      <input className="field" type="number" min="0" step="0.01" value={variant.mrp} onChange={(event) => updateVariantField(variant.variantId, "mrp", Number(event.target.value))} />
+                    </label>
+                    <label className="variant-field">
+                      <span>{editingId && !variant._isNew ? "Current stock" : "Initial stock"}</span>
+                      <input
+                        className="field"
+                        type="number"
+                        min="0"
+                        step="1"
+                        value={variant.stock}
+                        onChange={(event) => updateVariantField(variant.variantId, "stock", Number(event.target.value))}
+                        readOnly={Boolean(editingId && !variant._isNew)}
+                      />
+                      {editingId && !variant._isNew && (
+                        <small className="variant-help">Adjust stock in Inventory Management.</small>
+                      )}
+                    </label>
+                    <div className="variant-image-control">
+                      <label className="variant-field">
+                        <span>Variant images</span>
+                        <input
+                          key={`${variant.variantId}:${(variantImages[variant.variantId] || []).map((file) => file.name).join("|")}`}
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          multiple
+                          onChange={(event) => selectVariantImages(variant.variantId, event)}
+                        />
+                      </label>
+                      <div className="variant-image-previews">
+                        {(variantImagePreviews[variant.variantId] || []).map((url, index) => (
+                          <div className="variant-image-preview" key={url}>
+                            <img src={url} alt={`${variant.sku || "Variant"} upload preview ${index + 1}`} />
+                            <button
+                              type="button"
+                              onClick={() => setVariantImages((current) => ({
+                                ...current,
+                                [variant.variantId]: (current[variant.variantId] || []).filter((_, fileIndex) => fileIndex !== index)
+                              }))}
+                              aria-label="Remove selected image"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        ))}
+                        {!variantImagePreviews[variant.variantId]?.length &&
+                          (variant.images || []).map((url, index) => (
+                            <div className="variant-image-preview" key={`${url}-${index}`}>
+                              <img src={getImageUrl(url)} alt={`${variant.sku || "Variant"} image ${index + 1}`} />
+                              <button type="button" onClick={() => removeVariantImage(variant.variantId, index)} aria-label="Remove variant image">×</button>
+                            </div>
+                          ))}
+                      </div>
+                      {(variant.images || []).length > 0 && (
+                        <small className="variant-help">
+                          Selecting new files replaces the current images.
+                        </small>
+                      )}
+                    </div>
+                  </article>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+        </section>
+
+        {message.text && (
+          <p
+            className={`form-message ${message.type}`}
+            role={message.type === "err" ? "alert" : "status"}
+          >
+            {message.text}
+          </p>
+        )}
+
+        <button
+          className="btn"
+          type="submit"
+          disabled={loading || !categories?.length}
+        >
+          {loading
+            ? (editingId ? "Saving product..." : "Uploading product...")
+            : (editingId ? "Save Changes" : "Submit product")}
+        </button>
+        {editingId && (
+          <button type="button" className="refresh-button" onClick={cancelEdit} disabled={loading}>
+            Cancel
+          </button>
+        )}
+      </form>
+
+      <section className="products-list" ref={productsListRef}>
+        <div className="section-heading">
+          <div>
+            <h2>Your listings</h2>
+            <p className="muted">
+              Products and their current store status.
+            </p>
+          </div>
+
+          {message.type === "ok" && (
+            <p className="form-message ok" role="status">{message.text}</p>
+          )}
+
+          <button
+            type="button"
+            className="refresh-button"
+            onClick={() => {
+              load();
+              loadCategories();
+            }}
+            disabled={items === null}
+          >
+            Refresh
+          </button>
+        </div>
+
+        <Table
+          cols={[
+            "Product",
+            "Category",
+            "Price",
+            "Stock",
+            "Status",
+            "Actions"
+          ]}
+          empty={
+            items === null
+              ? "Loading products..."
+              : "No products yet. Add your first product above."
+          }
+        >
+          {items?.map((product) => (
+            <tr key={product._id}>
+              <td>
+                <div className="product-cell">
+                  {product.img ? (
+                    <img
+                      src={getImageUrl(product.img)}
+                      alt={product.name}
+                      className="product-thumb"
+                    />
+                  ) : (
+                    <span
+                      className="product-thumb product-thumb-placeholder"
+                      aria-hidden="true"
+                    >
+                      {product.name?.charAt(0)?.toUpperCase() || "P"}
+                    </span>
+                  )}
+
+                  <span>{product.name}</span>
+                </div>
+              </td>
+
+              <td>
+                {categories?.find((category) => category.id === product.cat)?.name ||
+                  product.cat}
+              </td>
+              <td>{currency(product.price)}</td>
+              <td>{product.stock ?? 0}</td>
+
+              <td>
+                <span
+                  className={`product-status status-${product.status || "pending"}`}
+                >
+                  {product.status || "pending"}
+                </span>
+              </td>
+              <td>
+                <button
+                  type="button"
+                  className="edit-product-button"
+                  onClick={() => startEdit(product)}
+                  aria-label={`Edit ${product.name}`}
+                >
+                  <svg viewBox="0 0 20 20" aria-hidden="true">
+                    <path d="M13.7 2.3a1.8 1.8 0 0 1 2.5 0l1.5 1.5a1.8 1.8 0 0 1 0 2.5l-9.9 9.9-4.1 1 1-4.1 9-9.9Z" />
+                    <path d="m12.4 3.6 4 4M3.7 13.1l3.2 3.2" />
+                  </svg>
+                  Edit
+                </button>
+              </td>
+            </tr>
+          ))}
+        </Table>
+      </section>
+    </div>
+  );
+}

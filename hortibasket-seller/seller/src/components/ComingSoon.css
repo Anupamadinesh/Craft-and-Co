@@ -1,0 +1,16 @@
+
+.coming-soon {
+  padding: 50px 25px;
+  text-align: center;
+  background: white;
+  border-radius: 12px;
+  margin-top: 20px;
+}
+
+.coming-soon h1 {
+  color: #287447;
+}
+
+.coming-soon p {
+  color: #777;
+}

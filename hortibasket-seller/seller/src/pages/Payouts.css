@@ -1,0 +1,206 @@
+.payouts-page {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+
+.payouts-heading,
+.payout-ledger-heading,
+.payout-record-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.payouts-heading h1 {
+  margin: 0;
+  color: #243a2c;
+}
+
+.payouts-heading p,
+.payout-ledger-heading p {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+
+.payouts-note {
+  padding: 12px 14px;
+  border: 1px solid #dfe9df;
+  border-radius: 8px;
+  background: #f8fbf8;
+  color: #536b59;
+  font-size: 12px;
+}
+
+.payouts-error {
+  color: #b42318;
+  font-size: 13px;
+}
+
+.payouts-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.payout-stat {
+  display: grid;
+  gap: 7px;
+  padding: 18px;
+}
+
+.payout-stat > span {
+  font-size: 12px;
+}
+
+.payout-stat > strong {
+  color: #174b30;
+  font-size: clamp(20px, 2.5vw, 29px);
+}
+
+.payout-stat small {
+  color: #748176;
+  font-size: 11px;
+}
+
+.payout-ledger {
+  min-width: 0;
+  padding: 20px;
+}
+
+.payout-ledger-heading {
+  margin-bottom: 14px;
+}
+
+.payout-ledger-heading h2 {
+  margin: 0;
+  color: #243a2c;
+  font-size: 18px;
+}
+
+.payouts-empty {
+  display: grid;
+  min-height: 120px;
+  place-items: center;
+  color: #748176;
+  font-size: 13px;
+  text-align: center;
+}
+
+.payout-records {
+  display: grid;
+}
+
+.payout-record {
+  padding: 16px 0;
+  border-top: 1px solid #edf2ed;
+}
+
+.payout-record-heading > div {
+  display: grid;
+  gap: 4px;
+}
+
+.payout-record-heading > div strong {
+  color: #304537;
+  font-size: 14px;
+}
+
+.payout-record-heading > div span {
+  color: #748176;
+  font-size: 11px;
+}
+
+.payout-status {
+  padding: 4px 9px;
+  border-radius: 20px;
+  font-size: 11px;
+}
+
+.payout-status-pending {
+  background: #fff6df;
+  color: #8a6413;
+}
+
+.payout-status-paid {
+  background: #e5f4e9;
+  color: #187044;
+}
+
+.payout-items {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.payout-items li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: #536b59;
+  font-size: 12px;
+}
+
+.payout-items li span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.payout-breakdown {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-top: 10px;
+  border-top: 1px solid #edf2ed;
+}
+
+.payout-breakdown > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: #536b59;
+  font-size: 12px;
+}
+
+.payout-breakdown dd {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.payout-breakdown .payout-net {
+  padding-top: 8px;
+  border-top: 1px dashed #dfe9df;
+  color: #174b30;
+  font-weight: 700;
+}
+
+.payout-payment-reference {
+  margin-top: 10px;
+  color: #187044;
+  font-size: 11px;
+}
+
+.payout-payment-reference strong {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 700px) {
+  .payouts-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .payouts-heading {
+    align-items: flex-start;
+  }
+
+  .payout-ledger {
+    padding: 15px;
+  }
+
+  .payout-record-heading {
+    align-items: flex-start;
+  }
+}

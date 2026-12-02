@@ -1,0 +1,16 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Validate seller portal",
+			"type": "shell",
+			"command": "cmd.exe",
+			"args": [
+				"/c",
+				"cd /d D:\\craft-project\\hortibasket-seller\\seller && npm run build && npm run lint && node --check D:\\craft-project\\backend\\routes\\seller.js && node --check D:\\craft-project\\backend\\server.js && node --check D:\\craft-project\\backend\\models\\Seller.js"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		}
+	]
+}

@@ -1,0 +1,65 @@
+
+.apply-page {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #f1f8f2;
+  padding: 24px;
+}
+
+.apply-card {
+  background: white;
+  padding: 32px;
+  width: 100%;
+  max-width: 440px;
+  border-radius: 14px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+}
+
+.apply-card h1 {
+  color: #248a43;
+  text-align: center;
+}
+
+.apply-card h2 {
+  text-align: center;
+}
+
+.apply-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.apply-card label {
+  font-weight: 600;
+}
+
+.apply-card input {
+  padding: 12px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font-size: 15px;
+}
+
+.apply-card button {
+  background: #248a43;
+  color: white;
+  padding: 12px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  margin-top: 10px;
+}
+
+.apply-card button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.apply-card p {
+  text-align: center;
+  line-height: 1.6;
+}
+

@@ -1,0 +1,876 @@
+
+/* ==========================================
+   SELLER ORDERS
+========================================== */
+
+.orders-page {
+  --order-primary: #174b30;
+  --order-border: #dfe7df;
+  --order-muted: #64746a;
+  --order-surface: #ffffff;
+
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  padding-bottom: 20px;
+}
+
+.orders-page,
+.orders-page * {
+  box-sizing: border-box;
+}
+
+/* ==========================================
+   PAGE HEADER
+========================================== */
+
+.orders-page .orders-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.orders-page .orders-heading h1 {
+  margin: 0;
+  color: #243a2c;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+
+.orders-page .orders-heading p {
+  margin: 5px 0 0;
+  color: var(--order-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.orders-page .refresh-button {
+  min-height: 36px;
+  padding: 8px 14px;
+  border: 1px solid var(--order-border);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--order-primary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.orders-page .refresh-button:hover:not(:disabled) {
+  background: #f1f6f1;
+}
+
+/* ==========================================
+   SUMMARY CARDS
+========================================== */
+
+.seller-order-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.seller-order-summary article {
+  display: grid;
+  align-content: center;
+  gap: 9px;
+  min-width: 0;
+  min-height: 96px;
+  padding: 16px 20px;
+  border: 1px solid var(--order-border);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--order-muted);
+  font-size: 12px;
+}
+
+.seller-order-summary strong {
+  color: var(--order-primary);
+  font-size: 28px;
+  line-height: 1.2;
+  font-weight: 700;
+}
+
+/* ==========================================
+   FILTERS
+========================================== */
+
+.seller-order-filters {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1.5fr)
+    minmax(0, 1fr)
+    minmax(0, 1fr);
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.seller-order-filters label,
+.seller-order-actions > label,
+.seller-tracking-controls label {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  color: #435248;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.orders-page .seller-order-filters .field,
+.orders-page .seller-tracking-controls .field,
+.orders-page .seller-order-actions .field {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 10px 12px;
+  border: 1px solid #dce5dc;
+  border-radius: 7px;
+  background: #fff;
+  color: #304537;
+  font-size: 13px;
+}
+
+.orders-page textarea.field {
+  resize: vertical;
+  min-height: 90px;
+}
+
+.orders-page .field:focus {
+  outline: 2px solid #b4d2bb;
+  outline-offset: 1px;
+}
+
+/* ==========================================
+   MESSAGES
+========================================== */
+
+.orders-message {
+  margin: 0 0 16px;
+  padding: 12px 15px;
+  border-radius: 7px;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.orders-message.error {
+  background: #fff0ef;
+  border: 1px solid #f0cecb;
+  color: #b42318;
+}
+
+.orders-message.success {
+  background: #edf7ef;
+  border: 1px solid #cce5d2;
+  color: #187044;
+}
+
+/* ==========================================
+   ORDERS TABLE
+   Scoped to Orders page only
+========================================== */
+
+.orders-page .table-wrapper {
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  max-height: none;
+  overflow-x: auto;
+  border: 1px solid var(--order-border);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.orders-page .seller-table {
+  width: 100%;
+  min-width: 0;
+  border-collapse: collapse;
+  table-layout: auto;
+  text-align: left;
+}
+
+.orders-page .seller-table th,
+.orders-page .seller-table td {
+  padding: 16px 12px;
+  border-bottom: 1px solid #e8eee8;
+  vertical-align: middle;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+
+.orders-page .seller-table th {
+  background: #f1f5f1;
+  color: #435d4c;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.orders-page .seller-table th:first-child {
+  width: 23%;
+}
+
+.orders-page .seller-table th:nth-child(2) {
+  width: 25%;
+}
+
+.orders-page .seller-table th:last-child,
+.orders-page .seller-table td:last-child {
+  position: static;
+  min-width: 0;
+  text-align: right;
+  box-shadow: none;
+}
+
+.orders-page .seller-table tbody tr:hover {
+  background: #f8faf8;
+}
+
+.orders-page .seller-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.orders-page .seller-table .table-empty {
+  padding: 45px 20px;
+  text-align: center;
+  color: var(--order-muted);
+}
+
+/* ==========================================
+   ORDER NUMBER
+========================================== */
+
+.orders-page .seller-order-number {
+  display: block;
+  margin: 0;
+  color: var(--order-primary);
+  font-size: 12px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================
+   PRODUCT PREVIEW
+========================================== */
+
+.order-product-list {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.order-product-entry {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.order-product-image,
+.order-product-placeholder {
+  display: block;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  border: 1px solid #e4ebe6;
+  border-radius: 7px;
+  background: #f4f7f2;
+  object-fit: cover;
+}
+
+.order-product-placeholder {
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  color: #748176;
+  font-size: 9px;
+  text-align: center;
+}
+
+.order-product-copy {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.order-product-copy strong {
+  color: #304537;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.order-product-copy small,
+.order-more-products {
+  color: var(--order-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+/* ==========================================
+   STATUS BADGES
+========================================== */
+
+.order-status {
+  display: inline-block;
+  width: fit-content;
+  max-width: 100%;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: #fff3da;
+  color: #8a6413;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: normal;
+}
+
+.order-status-pending {
+  background: #fff3da;
+  color: #8a6413;
+}
+
+.order-status-confirmed,
+.order-status-packed {
+  background: #e8f2ff;
+  color: #245b9b;
+}
+
+.order-status-shipped {
+  background: #e4edff;
+  color: #315da4;
+}
+
+.order-status-delivered,
+.order-status-paid {
+  background: #e5f4e9;
+  color: #187044;
+}
+
+.order-status-cancelled,
+.order-status-failed,
+.order-status-rejected {
+  background: #fff0ef;
+  color: #b42318;
+}
+
+.order-status-refunded,
+.order-status-mixed,
+.order-status-processing {
+  background: #eef1f4;
+  color: #526273;
+}
+
+/* ==========================================
+   PAYMENT COLUMN
+========================================== */
+
+.seller-order-payment {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.seller-order-payment strong {
+  color: #435248;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* ==========================================
+   VIEW DETAILS BUTTON
+========================================== */
+
+.orders-page .seller-order-details-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 8px 13px;
+  border: 1px solid var(--order-primary);
+  border-radius: 7px;
+  background: var(--order-primary);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.15s ease;
+}
+
+.orders-page .seller-order-details-button:hover {
+  background: #103b24;
+}
+
+.orders-page .seller-order-details-button:focus-visible,
+.orders-page button:focus-visible,
+.orders-page a:focus-visible {
+  outline: 2px solid #6ba87b;
+  outline-offset: 3px;
+}
+
+/* ==========================================
+   PAGINATION
+========================================== */
+
+.seller-orders-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 18px 0;
+  color: var(--order-muted);
+  font-size: 12px;
+}
+
+.seller-orders-pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.seller-orders-pagination button {
+  min-height: 34px;
+  padding: 7px 12px;
+  border: 1px solid var(--order-border);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--order-primary);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* ==========================================
+   FULL WIDTH ORDER DETAILS
+========================================== */
+
+.seller-order-detail-page {
+  display: grid;
+  gap: 20px;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+}
+
+.seller-order-back {
+  display: inline-block;
+  width: fit-content;
+  color: var(--order-primary);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.seller-order-back:hover {
+  text-decoration: underline;
+}
+
+.seller-detail-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.seller-detail-heading > div {
+  min-width: 0;
+}
+
+.seller-detail-heading h1 {
+  margin: 0;
+  color: #243a2c;
+  font-size: 24px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.seller-detail-heading p {
+  margin: 6px 0 0;
+  color: var(--order-muted);
+  font-size: 13px;
+}
+
+.seller-detail-section {
+  width: 100%;
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid var(--order-border);
+  border-radius: 10px;
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+
+.seller-detail-section h2 {
+  margin: 0 0 18px;
+  color: #243a2c;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.seller-detail-section p {
+  margin: 8px 0;
+  color: #536b59;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.seller-detail-section strong {
+  color: #304537;
+}
+
+.seller-detail-section .muted {
+  color: var(--order-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.seller-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+/* ==========================================
+   ORDERED PRODUCTS — DETAIL PAGE
+========================================== */
+
+.seller-detail-product {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 18px 0;
+  border-bottom: 1px solid #e5ebe5;
+}
+
+.seller-detail-product:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.seller-detail-product .order-detail-image {
+  width: 76px;
+  height: 76px;
+  flex-basis: 76px;
+  border-radius: 8px;
+}
+
+.seller-detail-product-copy {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 7px;
+}
+
+.seller-detail-product-copy > strong {
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.seller-detail-product-copy small {
+  color: var(--order-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.seller-detail-product-price {
+  color: var(--order-primary);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.seller-detail-product-price del {
+  color: #8a9590;
+}
+
+/* ==========================================
+   ORDER PROGRESS TIMELINE
+========================================== */
+
+.seller-order-progress {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0;
+  padding: 12px 0 4px;
+}
+
+.seller-progress-step {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 10px;
+  min-width: 0;
+  padding: 0 5px;
+  color: var(--order-muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.seller-progress-step:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 16px;
+  left: calc(50% + 16px);
+  width: calc(100% - 32px);
+  height: 2px;
+  background: #e1e9e1;
+}
+
+.seller-progress-step.completed::after {
+  background: #8cbb99;
+}
+
+.seller-progress-dot {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #edf1ed;
+  color: var(--order-muted);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.seller-progress-step.completed
+.seller-progress-dot {
+  background: var(--order-primary);
+  color: #fff;
+}
+
+.seller-progress-step.current
+.seller-progress-dot {
+  background: #fff0ce;
+  color: #946200;
+  border: 1px solid #e9c875;
+}
+
+.seller-progress-step.completed {
+  color: var(--order-primary);
+}
+
+.seller-progress-step.current {
+  color: #946200;
+  font-weight: 600;
+}
+
+/* ==========================================
+   ORDER MANAGEMENT
+========================================== */
+
+.seller-order-actions {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+
+.seller-detail-section .seller-order-actions {
+  max-width: 640px;
+}
+
+.seller-detail-section .seller-order-actions p {
+  margin: 0;
+}
+
+.seller-detail-section .btn.sm {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 40px;
+  padding: 10px 18px;
+  border: 1px solid var(--order-primary);
+  border-radius: 7px;
+  background: var(--order-primary);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.seller-detail-section .btn.sm:hover:not(:disabled) {
+  background: #103b24;
+}
+
+.seller-order-warning {
+  display: block;
+  color: #946200 !important;
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: normal;
+}
+
+/* ==========================================
+   TRACKING
+========================================== */
+
+.seller-tracking-controls {
+  display: grid;
+  gap: 14px;
+  max-width: 640px;
+  padding-top: 18px;
+  margin-top: 16px;
+  border-top: 1px solid #e4ebe6;
+}
+
+.seller-tracking-controls a {
+  color: #176b3b;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================
+   CANCELLATION
+========================================== */
+
+.seller-cancel-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: start;
+  min-height: 36px;
+  padding: 9px 14px;
+  border: 1px solid #e8c6c3;
+  border-radius: 7px;
+  background: #fff;
+  color: #b42318;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.seller-cancel-button:hover:not(:disabled) {
+  background: #fff0ef;
+}
+
+/* ==========================================
+   DISABLED STATES
+========================================== */
+
+.orders-page button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.orders-page .field:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* ==========================================
+   RESPONSIVE LAYOUT
+========================================== */
+
+@media (max-width: 1100px) {
+  .orders-page .seller-table th,
+  .orders-page .seller-table td {
+    padding: 13px 9px;
+  }
+
+  .orders-page .seller-order-details-button {
+    padding: 8px 10px;
+  }
+
+  .order-product-image,
+  .order-product-placeholder {
+    width: 42px;
+    height: 42px;
+    flex-basis: 42px;
+  }
+}
+
+@media (max-width: 850px) {
+  .seller-order-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .seller-order-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .seller-detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .seller-order-progress {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 24px;
+  }
+
+  .seller-progress-step:nth-child(3)::after {
+    display: none;
+  }
+
+  .orders-page .seller-table {
+    min-width: 680px;
+  }
+}
+
+@media (max-width: 600px) {
+  .orders-page .orders-heading {
+    align-items: flex-start;
+  }
+
+  .orders-page .orders-heading h1 {
+    font-size: 22px;
+  }
+
+  .seller-order-summary {
+    gap: 10px;
+  }
+
+  .seller-order-summary article {
+    min-height: 84px;
+    padding: 13px;
+  }
+
+  .seller-order-summary strong {
+    font-size: 24px;
+  }
+
+  .seller-detail-section {
+    padding: 16px;
+  }
+
+  .seller-detail-heading h1 {
+    font-size: 20px;
+  }
+
+  .seller-detail-product {
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .seller-detail-product .order-detail-image {
+    width: 60px;
+    height: 60px;
+    flex-basis: 60px;
+  }
+
+  .seller-detail-product-copy {
+    flex-basis: calc(100% - 72px);
+  }
+
+  .seller-detail-product-price {
+    margin-left: 72px;
+  }
+
+  .seller-orders-pagination {
+    justify-content: center;
+  }
+}

@@ -1,0 +1,30 @@
+
+.table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  background: white;
+  border-radius: 10px;
+}
+
+.seller-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.seller-table th,
+.seller-table td {
+  padding: 14px;
+  border-bottom: 1px solid #eee;
+  white-space: nowrap;
+}
+
+.seller-table th {
+  background: #f4f7f2;
+  color: #287447;
+}
+
+.table-empty {
+  text-align: center;
+  color: #777;
+}

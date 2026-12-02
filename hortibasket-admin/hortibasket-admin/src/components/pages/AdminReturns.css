@@ -1,0 +1,47 @@
+.admin-returns-page { max-width: 1180px; margin: 0 auto; }
+.admin-returns-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+.admin-returns-heading > div > span { color: #64746a; font-size: 10px; font-weight: 700; letter-spacing: 1px; }
+.admin-returns-heading h1 { margin: 6px 0; color: #243328; font-size: 28px; }
+.admin-returns-heading p { margin: 0; color: #64746a; font-size: 13px; }
+.admin-returns-heading > button { border: 1px solid #ccd8ce; background: #fff; color: #174b30; font-weight: 600; }
+.admin-returns-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+.admin-returns-summary > div { display: grid; gap: 8px; padding: 16px; border: 1px solid #dce6dd; border-radius: 10px; background: #fff; }
+.admin-returns-summary span { color: #64746a; font-size: 12px; }
+.admin-returns-summary strong { font-size: 23px; }
+.admin-returns-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.admin-returns-filters button { border: 1px solid #cbd9ce; border-radius: 20px; padding: 8px 13px; background: #fff; color: #174b30; font-size: 12px; }
+.admin-returns-filters button.active { border-color: #174b30; background: #174b30; color: white; }
+.admin-returns-list { display: grid; gap: 14px; }
+.admin-return-card { padding: 18px; border: 1px solid #dce6dd; border-radius: 12px; background: #fff; box-shadow: 0 2px 8px #18331e08; }
+.admin-return-card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.admin-return-reference { color: #64746a; font-size: 10px; font-weight: 700; letter-spacing: .5px; }
+.admin-return-card h2 { margin: 5px 0; font-size: 18px; }
+.admin-return-card-header p { margin: 0; color: #64746a; font-size: 12px; }
+.admin-return-status { flex: 0 0 auto; padding: 6px 10px; border-radius: 20px; background: #fff4d9; color: #785308; font-size: 11px; font-weight: 700; }
+.admin-return-status.rejected { background: #fde8e7; color: #a3332b; }
+.admin-return-status.complete { background: #e5f3e9; color: #25613b; }
+.admin-return-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 16px 0; }
+.admin-return-grid > div { display: grid; align-content: start; gap: 5px; min-width: 0; }
+.admin-return-grid span { color: #64746a; font-size: 10px; }
+.admin-return-grid strong { font-size: 12px; overflow-wrap: anywhere; }
+.admin-return-description, .admin-return-note, .admin-return-completion { margin: 10px 0 0; padding: 10px 12px; border-radius: 8px; background: #f5f8f5; color: #43574a; font-size: 12px; overflow-wrap: anywhere; }
+.admin-return-address, .admin-return-history { margin-top: 14px; color: #34483a; font-size: 12px; }
+.admin-return-address summary, .admin-return-history summary { cursor: pointer; font-weight: 600; }
+.admin-return-address p { margin: 7px 0 0; color: #64746a; }
+.admin-return-history ol { display: grid; gap: 10px; padding-left: 20px; }
+.admin-return-history li { padding-left: 3px; }
+.admin-return-history li strong, .admin-return-history li span { display: block; }
+.admin-return-history li span { margin-top: 3px; color: #64746a; font-size: 10px; }
+.admin-return-history li p { margin: 4px 0 0; color: #43574a; }
+.admin-return-review { display: grid; gap: 10px; margin-top: 16px; padding-top: 15px; border-top: 1px solid #dce6dd; }
+.admin-return-review label { display: grid; gap: 6px; font-size: 11px; font-weight: 600; }
+.admin-return-review textarea { width: 100%; resize: vertical; border: 1px solid #ccd8ce; border-radius: 7px; padding: 9px 10px; font: inherit; font-size: 12px; }
+.admin-return-review input, .admin-return-review select { width: 100%; border: 1px solid #ccd8ce; border-radius: 7px; padding: 9px 10px; background: #fff; font: inherit; font-size: 12px; }
+.admin-return-review > div { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.admin-return-review button { padding: 9px 12px; font-size: 11px; font-weight: 700; }
+.admin-return-review .admin-return-reject { border: 1px solid #ddb6b3; background: #fff; color: #a3332b; }
+.admin-return-review .admin-return-approve { background: #174b30; }
+.admin-returns-alert { margin: 12px 0; padding: 11px 13px; border-radius: 8px; background: #fde8e7; color: #a3332b; font-size: 12px; }
+.admin-returns-empty { padding: 36px 20px; border: 1px dashed #cbd9ce; border-radius: 10px; background: #fff; color: #64746a; text-align: center; font-size: 13px; }
+@media (max-width: 760px) { .admin-returns-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } .admin-return-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .admin-returns-heading { align-items: flex-start; flex-direction: column; } .admin-return-card-header { align-items: flex-start; flex-direction: column; } .admin-return-grid { grid-template-columns: 1fr; } .admin-return-review > div { justify-content: stretch; } .admin-return-review button { flex: 1; } }
